@@ -1,6 +1,6 @@
 {
-  "name": "Расписание",
-  "short_name": "Расписание",
+  "name": "Гистология: самопроверка",
+  "short_name": "Гистология",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "lang": "ru",
   "icons": [
     {
-      "src": "icon-180.png",
+      "src": "apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png"
     },
