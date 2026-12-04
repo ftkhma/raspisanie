@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Виджет расписания</title>
+<meta name="theme-color" content="#fbf9fb">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root {
+  --bg: #fbf9fb; --surface: #fff; --surface-2: #f4eff4; --line: #ece4ec;
+  --fg: #3a3340; --soft: #6b6273; --muted: #a69dae;
+  --accent: #e0889c; --accent-ink: #c4677e; --accent-tint: #fcecf0; --ring: #f4cbd5;
+  --lec: #8d80cf; --lec-tint: #f0edfa;
+  --shadow: 0 1px 2px rgba(58,51,64,.04), 0 10px 26px -16px rgba(58,51,64,.22);
+  --ease: cubic-bezier(.32,.72,0,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+.app { max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(36px + env(safe-area-inset-bottom, 0px)); }
+.top { display: flex; align-items: center; gap: 11px; }
+.back { margin-left: auto; color: var(--accent-ink); font-weight: 600; font-size: 14px; text-decoration: none; }
+.logo { width: 38px; height: 38px; border-radius: 13px; background: var(--accent-tint); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
+.logo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.sub { font-size: 13px; color: var(--muted); font-weight: 500; }
+.hero { margin-top: 22px; background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); padding: 18px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+.demo { display: grid; grid-template-columns: 1fr; gap: 6px; background: #fdf8fa; border-radius: 20px; padding: 14px 15px 13px; box-shadow: inset 0 0 0 1px var(--line); }
+.demo .h { font-size: 11px; font-weight: 700; color: var(--accent-ink); display: flex; align-items: center; gap: 6px; }
+.demo .h i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: beat 2.4s ease-in-out infinite; }
+@keyframes beat { 0%, 100% { box-shadow: 0 0 0 0 rgba(224,136,156,.45); } 50% { box-shadow: 0 0 0 6px rgba(224,136,156,0); } }
+.demo .s { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.demo .m { font-size: 12px; color: var(--muted); font-weight: 500; }
+.demo .m b { color: var(--lec); font-weight: 600; }
+.demo .t { font-size: 34px; font-weight: 800; color: var(--accent-ink); font-variant-numeric: tabular-nums; letter-spacing: -.5px; margin-top: 4px; line-height: 1.05; }
+.demo .bar { height: 6px; border-radius: 3px; background: var(--accent-tint); overflow: hidden; margin-top: 4px; }
+.demo .bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.hero p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--soft); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 16px; padding: 15px; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .3s var(--ease), background-color .3s; }
+.btn:active { transform: scale(.97); }
+.btn.main { background: var(--accent-ink); color: #fff; box-shadow: 0 10px 22px -12px rgba(196,103,126,.75); }
+.btn.main.done { background: var(--lec); box-shadow: 0 10px 22px -12px rgba(141,128,207,.75); }
+.btn.soft { background: var(--surface-2); color: var(--fg); }
+.btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.steps { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
+.steps li { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); padding: 16px 16px 16px 58px; position: relative; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 15px; width: 28px; height: 28px; border-radius: 10px; background: var(--accent-tint); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.steps li.lock::before { background: var(--lec-tint); color: var(--lec); }
+.steps b.t { display: block; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.steps p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--soft); }
+.steps p + .btn, .steps p + p { margin-top: 10px; }
+.k { display: inline-block; padding: 1px 7px; border-radius: 7px; background: var(--surface-2); color: var(--fg); font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+.note { margin-top: 22px; font-size: 13.5px; line-height: 1.55; color: var(--muted); padding: 0 4px; }
+.note b { color: var(--soft); font-weight: 600; }
+details { margin-top: 18px; }
+summary { color: var(--accent-ink); font-weight: 600; font-size: 14px; cursor: pointer; padding: 6px 4px; }
+textarea { width: 100%; height: 220px; margin-top: 8px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--fg); padding: 12px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 16px); opacity: 0; transition: transform .5s var(--ease), opacity .4s; background: var(--surface); color: var(--fg); border-radius: 16px; padding: 12px 18px; font-size: 14px; font-weight: 600; box-shadow: 0 0 0 1px var(--line), 0 14px 34px -14px rgba(58,51,64,.3); white-space: nowrap; pointer-events: none; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h4l2-5 3 10 3-8 2 3h6"/></svg></div>
+    <div><h1>Виджет на iPhone</h1><div class="sub">Пара, сколько длится и сколько осталось</div></div>
+    <a class="back" href="./">Расписание</a>
+  </div>
+
+  <div class="hero">
+    <div class="demo" aria-hidden="true">
+      <div class="h"><i></i>Идёт · 3–4 пара</div>
+      <div class="s" id="dS">Гистология</div>
+      <div class="m"><b>Лекция</b> · Б1-4</div>
+      <div class="t" id="dT">34:12</div>
+      <div class="m">осталось из 1 ч 10 мин</div>
+      <div class="bar"><span id="dB" style="width:52%"></span></div>
+    </div>
+    <p>Виджет работает через бесплатное приложение <b>Scriptable</b>. Таймер в нём идёт каждую секунду, в перерыв виджет показывает следующую пару, а вечером — первую пару завтра. Есть маленький, средний и большой размер, а также виджеты для экрана блокировки.</p>
+  </div>
+
+  <ol class="steps">
+    <li>
+      <b class="t">Установи Scriptable</b>
+      <p>Бесплатно, без рекламы.</p>
+      <a class="btn soft" href="https://apps.apple.com/app/id1405459188">Открыть в App Store</a>
+    </li>
+    <li>
+      <b class="t">Скопируй код виджета</b>
+      <p>В код сразу подставится адрес этого сайта: если нажать на виджет, откроется расписание.</p>
+      <button class="btn main" id="copy" type="button"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5A2 2 0 0 0 13.5 4.5h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg><span>Скопировать код</span></button>
+    </li>
+    <li>
+      <b class="t">Вставь его в Scriptable</b>
+      <p>Открой Scriptable, нажми <span class="k">+</span> в правом верхнем углу, зажми пустое поле и выбери <span class="k">Вставить</span>. Нажми на название сверху и назови скрипт <span class="k">Расписание</span>, затем <span class="k">Done</span>.</p>
+      <p>Чтобы проверить, нажми ▶ внизу: появится предпросмотр любого размера.</p>
+    </li>
+    <li>
+      <b class="t">Добавь виджет на экран «Домой»</b>
+      <p>Зажми пустое место на экране, выбери <span class="k">Изменить</span> → <span class="k">Добавить виджет</span> → <span class="k">Scriptable</span>, выбери размер и нажми <span class="k">Добавить виджет</span>.</p>
+      <p>Потом зажми появившийся виджет → <span class="k">Изменить виджет</span> → в поле <span class="k">Script</span> выбери <span class="k">Расписание</span>.</p>
+    </li>
+    <li class="lock">
+      <b class="t">И на экран блокировки, если хочется</b>
+      <p>Зажми экран блокировки → <span class="k">Настроить</span> → <span class="k">Экран блокировки</span> → нажми на строку виджетов под часами → <span class="k">Scriptable</span>. Выбери прямоугольный или круглый виджет, нажми на него и выбери скрипт <span class="k">Расписание</span>.</p>
+    </li>
+  </ol>
+
+  <div class="note">
+    <b>Как обновляется.</b> Таймер идёт сам, каждую секунду. Полоску и подписи iOS обновляет раз в несколько минут — так устроены все виджеты на iPhone.<br><br>
+    <b>Что показывает.</b> Основное расписание 216-СТ с номером недели. Пары, которые ты меняешь на сайте долгим нажатием, виджет не видит.
+  </div>
+
+  <details>
+    <summary>Показать код (если кнопка не сработала)</summary>
+    <textarea id="codeBox" readonly></textarea>
+  </details>
+</div>
+<div class="toast" id="toast">Код скопирован — вставь его в Scriptable</div>
+
+<script type="text/plain" id="widgetCode">
+// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: pink; icon-glyph: heartbeat;
+
+// ─────────────────────────────────────────────────────────────
+//  Расписание 216-СТ — виджет для iPhone (приложение Scriptable)
+//  Какая пара идёт, сколько она длится и сколько осталось;
+//  в перерыв — что дальше и через сколько.
+//  Размеры: маленький, средний, большой и для экрана блокировки.
+// ─────────────────────────────────────────────────────────────
+
+const SITE_URL = "";   // нажатие на виджет откроет сайт расписания (страница установки подставляет адрес сама)
+const FLIP = false;    // если виджет путает 1-ю и 2-ю неделю — поставь true
+
+// ---------- звонки и пары (как на сайте) ----------
+const SLOTS = {
+  "1-2": ["9:00", "10:10"], "3-4": ["10:20", "11:30"], "5-6": ["11:40", "12:50"],
+  "7-8": ["13:30", "14:40"], "9-10": ["14:50", "16:00"], "11-12": ["16:10", "17:20"]
+};
+const L = "Лекция", Z = "Занятие";
+// [пара, предмет, тип, аудитория]
+const BASE = {
+  1: [
+    [["3-4","Физкультура (юноши)",Z,"3 корпус"], ["7-8","Гистология",L,"Б1-4"], ["9-10","Гигиена",Z,"А4-02"]],
+    [["3-4","Физкультура (девушки)",Z,""], ["5-6","Медицина катастроф",L,"Б4-07"], ["7-8","Биохимия",L,"Г4-01"], ["9-10","Микробиология",Z,"А2-06"]],
+    [["3-4","Общий уход за больными",Z,"РКЦОиР"], ["7-8","Психология",L,"Б2-01"], ["9-10","Материаловедение",Z,"В4-10"]],
+    [["5-6","Нормальная физиология",Z,"В3-10"], ["7-8","Лекарственные растения",Z,""], ["9-10","БЖД",Z,"А3-02"], ["11-12","Биохимия",Z,"Г3-01"]],
+    [["5-6","Микробиология",L,"Б3-01"], ["9-10","ППКС",Z,"В4-02"]],
+    [["3-4","Гистология",Z,"В2-01"], ["7-8","Философия",L,"Б4-07"]]
+  ],
+  2: [
+    [["3-4","Физкультура (юноши)",Z,"3 корпус"], ["7-8","ППКС",L,"Г4-01"], ["9-10","Философия",Z,""]],
+    [["3-4","Физкультура (девушки)",Z,"ЦЕНТР"], ["5-6","Микробиология",L,"Г4-01"], ["7-8","Материаловедение",L,"Б4-07"], ["9-10","Микробиология",Z,"А2-06"]],
+    [["3-4","Общий уход за больными",Z,"РКЦОиР"], ["7-8","Лекарственные растения",L,"Б3-01"], ["9-10","Материаловедение",Z,"В4-10"], ["11-12","Гигиена",Z,"А4-02"]],
+    [["5-6","Нормальная физиология",Z,"В3-10"], ["11-12","Биохимия",Z,"Г3-01"]],
+    [["3-4","Психология и педагогика",Z,""], ["5-6","Гигиена",L,"Г4-01"], ["9-10","ППКС",Z,"В4-02"]],
+    [["3-4","Гистология",Z,"В2-01"], ["7-8","Нормальная физиология",L,"Б3-01"], ["9-10","БЖД",Z,"А3-02"]]
+  ]
+};
+const ANCHOR = new Date(2026, 7, 31);   // понедельник 1-й недели (30 ноября – 5 декабря — 2-я)
+
+// ---------- даты ----------
+const DAY_MS = 86400000, MIN = 60000;
+const DAYS_FULL = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"];
+const DAYS_IN = ["В понедельник", "Во вторник", "В среду", "В четверг", "В пятницу", "В субботу", "В воскресенье"];
+const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const wdOf = d => (d.getDay() + 6) % 7;
+const mondayOf = d => addDays(sod(d), -wdOf(d));
+function parityOf(d) {
+  const idx = Math.round((mondayOf(d) - ANCHOR) / (7 * DAY_MS));
+  const p = ((idx % 2) + 2) % 2 === 0 ? 1 : 2;
+  return FLIP ? 3 - p : p;
+}
+const at = (day, t) => { const [h, m] = t.split(":").map(Number); return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m); };
+const hm = d => d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+const minsBetween = (a, b) => Math.max(0, Math.round((b - a) / MIN));
+const minsLeft = (now, t) => Math.max(0, Math.ceil((t - now) / MIN));
+function dur(m) {
+  const h = Math.floor(m / 60), r = m % 60;
+  return [h ? h + " ч" : "", r ? r + " мин" : ""].filter(Boolean).join(" ") || "0 мин";
+}
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
+const pairsWord = n => n + " " + plural(n, "пара", "пары", "пар");
+const frac = (a, b, now) => Math.min(1, Math.max(0, (now - a) / Math.max(1, b - a)));
+const pairName = p => p.replace("-", "–") + " пара";
+function dayWord(day, now) {
+  const diff = Math.round((sod(day) - sod(now)) / DAY_MS);
+  return diff === 0 ? "Сегодня" : diff === 1 ? "Завтра" : DAYS_IN[wdOf(day)];
+}
+
+function lessonsOn(day) {
+  const wd = wdOf(day);
+  if (wd > 5) return [];
+  return BASE[parityOf(day)][wd].map(([pair, subj, kind, room]) => ({
+    pair, subj, kind, room, lec: /лекц/i.test(kind), start: at(day, SLOTS[pair][0]), end: at(day, SLOTS[pair][1])
+  })).sort((a, b) => a.start - b.start);
+}
+
+// что сейчас: идёт пара / перерыв / до первой пары / пары кончились / выходной
+function getState(now) {
+  const today = lessonsOn(now);
+  const cur = today.find(l => l.start <= now && now < l.end);
+  if (cur) return { kind: "now", today, cur, after: today.filter(l => l.start >= cur.end) };
+  const next = today.find(l => l.start > now);
+  if (next) {
+    const prev = today.filter(l => l.end <= now).pop() || null;
+    return { kind: prev ? "break" : "before", today, next, prev, after: today.filter(l => l.start > next.start) };
+  }
+  for (let i = 1; i <= 8; i++) {
+    const day = addDays(sod(now), i), list = lessonsOn(day);
+    if (list.length) return { kind: today.length ? "done" : "free", today, day, list, next: list[0], after: list.slice(1) };
+  }
+  return { kind: "free", today, day: null, list: [], next: null, after: [] };
+}
+const isRest = st => st.kind === "done" || st.kind === "free";
+const shownDay = (st, now) => isRest(st) && st.day ? st.day : now;
+
+// ---------- оформление ----------
+const C = (light, dark) => Color.dynamic(new Color(light), new Color(dark));
+const col = {
+  bg:         C("#fdf8fa", "#151217"),
+  card:       C("#ffffff", "#211c24"),
+  fg:         C("#3a3340", "#f3eff5"),
+  soft:       C("#6b6273", "#cfc8d6"),
+  muted:      C("#a69dae", "#958b9e"),
+  line:       C("#f1e9f1", "#2f2a34"),
+  accent:     C("#e0889c", "#e98aa0"),
+  accentInk:  C("#c4677e", "#f0a2b4"),
+  accentTint: C("#fbe6ec", "#3b2731"),
+  lec:        C("#8d80cf", "#a99ef0"),
+  lecTint:    C("#eeeafa", "#2c2840")
+};
+const F = {
+  r: s => Font.regularRoundedSystemFont(s),
+  m: s => Font.mediumRoundedSystemFont(s),
+  sb: s => Font.semiboldRoundedSystemFont(s),
+  b: s => Font.boldRoundedSystemFont(s),
+  h: s => Font.heavyRoundedSystemFont(s)
+};
+const SYMBOLS = [
+  [/гистолог|цитолог/, "circle.hexagongrid.fill"], [/биохим|химия/, "testtube.2"], [/микробиол/, "allergens"],
+  [/физиолог/, "waveform.path.ecg"], [/психол/, "brain.head.profile"], [/растени/, "leaf.fill"],
+  [/гигиен/, "drop.fill"], [/катастроф/, "cross.case.fill"], [/физкульт/, "figure.run"],
+  [/уход/, "bandage.fill"], [/материал/, "cube.fill"], [/бжд/, "shield.lefthalf.filled"],
+  [/философ/, "book.closed.fill"], [/ппкс/, "stethoscope"]
+];
+const symFor = subj => { const s = subj.toLowerCase(); const r = SYMBOLS.find(([re]) => re.test(s)); return r ? r[1] : "graduationcap.fill"; };
+
+// размеры виджетов в точках — для полосок прогресса
+function widgetSizes() {
+  const s = Device.screenSize(), W = Math.round(Math.min(s.width, s.height)), H = Math.round(Math.max(s.width, s.height));
+  const T = {
+    "430x932": [170, 364], "428x926": [170, 364], "414x896": [169, 360], "414x736": [159, 348],
+    "393x852": [158, 338], "390x844": [158, 338], "375x812": [155, 329], "375x667": [148, 321],
+    "360x780": [155, 329], "320x568": [141, 292]
+  };
+  const k = T[W + "x" + H] || [Math.round(W * .385), Math.round(W * .84)];
+  return { small: k[0], medium: k[1] };
+}
+const SIZE = widgetSizes();
+
+// ---------- кирпичики ----------
+function txt(parent, s, font, color, lines = 1, scale = 1) {
+  const t = parent.addText(String(s));
+  t.font = font; t.textColor = color; t.lineLimit = lines;
+  if (scale < 1) t.minimumScaleFactor = scale;
+  return t;
+}
+function hstack(parent, spacing = 0) { const s = parent.addStack(); s.layoutHorizontally(); s.centerAlignContent(); s.spacing = spacing; return s; }
+function vstack(parent, spacing = 0) { const s = parent.addStack(); s.layoutVertically(); s.spacing = spacing; return s; }
+function dot(parent, color, size) { const d = parent.addStack(); d.size = new Size(size, size); d.cornerRadius = size / 2; d.backgroundColor = color; return d; }
+function bar(parent, width, pct, fill, track, h = 6) {
+  width = Math.max(12, Math.round(width));
+  const b = parent.addStack(); b.layoutHorizontally(); b.size = new Size(width, h); b.cornerRadius = h / 2; b.backgroundColor = track;
+  const f = b.addStack(); f.size = new Size(Math.max(h, Math.round(width * pct)), h); f.cornerRadius = h / 2; f.backgroundColor = fill;
+  b.addSpacer();
+  return b;
+}
+function symbol(name) {
+  for (const n of [name, "graduationcap.fill", "circle.fill"]) {
+    const s = SFSymbol.named(n);
+    if (s && s.image) return s;
+  }
+  return null;
+}
+function icon(parent, name, size, color) {
+  const s = symbol(name);
+  if (!s) return null;
+  s.applyFont(Font.semiboldSystemFont(size));
+  const i = parent.addImage(s.image);
+  i.imageSize = new Size(size, size); i.tintColor = color;
+  return i;
+}
+function badge(parent, lesson, size) {
+  const b = parent.addStack(); b.layoutHorizontally(); b.centerAlignContent();
+  b.size = new Size(size, size); b.cornerRadius = Math.round(size * .32);
+  b.backgroundColor = lesson.lec ? col.lecTint : col.accentTint;
+  b.addSpacer(); icon(b, symFor(lesson.subj), Math.round(size * .5), lesson.lec ? col.lec : col.accentInk); b.addSpacer();
+  return b;
+}
+function pill(parent, s, fg = col.soft, bg = col.line, size = 10) {
+  const p = parent.addStack(); p.setPadding(3, 7, 3, 7); p.cornerRadius = 8; p.backgroundColor = bg;
+  txt(p, s, F.b(size), fg);
+  return p;
+}
+// живой таймер; в стеке ему задаётся ширина по тексту, иначе он растягивается и уезжает в центр
+function timer(parent, date, now, size, color, boxed) {
+  const host = boxed ? (() => { const b = parent.addStack(); b.layoutHorizontally(); b.size = new Size(Math.round(size * .64 * ((date - now) >= 3600e3 ? 7 : 5)), 0); return b; })() : parent;
+  const d = host.addDate(date);
+  d.applyTimerStyle(); d.font = F.b(size); d.textColor = color; d.lineLimit = 1; d.minimumScaleFactor = .55;
+  if (!boxed) d.leftAlignText();
+  return d;
+}
+// большое число: живой таймер, если до события меньше 3 часов, иначе просто время
+function bigCount(parent, target, now, size, color, boxed) {
+  if (target - now <= 3 * 3600e3) return timer(parent, target, now, size, color, boxed);
+  return txt(parent, hm(target), F.b(size), color);
+}
+function kindRoom(parent, l, size) {
+  const r = hstack(parent);
+  txt(r, l.kind, F.sb(size), l.lec ? col.lec : col.accentInk);
+  txt(r, l.room ? "  ·  " + l.room : "", F.m(size), col.muted, 1, .8);
+  return r;
+}
+const timeRoom = l => `${hm(l.start)}–${hm(l.end)}${l.room ? " · " + l.room : ""}`;
+
+// ---------- шапка ----------
+function headOf(st, now) {
+  switch (st.kind) {
+    case "now": return { label: "Идёт · " + pairName(st.cur.pair), color: col.accentInk, live: true };
+    case "break": {
+      const gap = minsBetween(st.prev.end, st.next.start);
+      return { label: (gap > 40 ? "Окно" : "Перерыв") + " · " + dur(gap), color: col.lec, sym: "cup.and.saucer.fill" };
+    }
+    case "before": return { label: "Сегодня " + pairsWord(st.today.length), color: col.lec, sym: "sun.max.fill" };
+    case "done": return { label: "Пары закончились", color: col.lec, sym: "moon.stars.fill" };
+    default: return { label: wdOf(now) === 6 ? "Выходной" : "Сегодня пар нет", color: col.lec, sym: "sparkles" };
+  }
+}
+function headRow(parent, st, now, week = true) {
+  const h = hstack(parent);
+  const info = headOf(st, now);
+  if (info.live) dot(h, col.accent, 7); else icon(h, info.sym, 11, info.color);
+  h.addSpacer(5);
+  txt(h, info.label, F.b(11), info.color, 1, .7);
+  h.addSpacer();
+  if (week) pill(h, parityOf(shownDay(st, now)) + " нед.");
+  return h;
+}
+
+// ---------- главный блок: что сейчас ----------
+// o: { width, subj, timer, cap, badge, boxed, lines, ends }
+function focus(c, st, now, o) {
+  const S = o.subj || 16, T = o.timer || 28, CAP = o.cap || 10.5;
+  const title = (l, meta) => {
+    if (o.badge) {
+      const r = hstack(c); badge(r, l, 34); r.addSpacer(10);
+      const v = vstack(r, 2); txt(v, l.subj, F.b(S), col.fg, o.lines || 2, .75); meta(v);
+      r.addSpacer();
+    } else {
+      txt(c, l.subj, F.b(S), col.fg, o.lines || 2, .75); c.addSpacer(2); meta(c);
+    }
+  };
+  if (st.kind === "now") {
+    const l = st.cur;
+    title(l, p => kindRoom(p, l, 11));
+    c.addSpacer(o.gap || null);
+    bigCount(c, l.end, now, T, col.accentInk, o.boxed);
+    txt(c, "осталось из " + dur(minsBetween(l.start, l.end)) + (o.ends ? " · до " + hm(l.end) : ""), F.m(CAP), col.muted, 1, .75);
+    c.addSpacer(7);
+    bar(c, o.width, frac(l.start, l.end, now), col.accent, col.accentTint);
+  } else if (st.kind === "break" || st.kind === "before") {
+    const l = st.next, near = l.start - now <= 3 * 3600e3;
+    if (o.badge) title(l, p => txt(p, timeRoom(l), F.m(11), col.soft, 1, .8));
+    else { txt(c, st.kind === "before" ? "Первая пара" : "Дальше", F.sb(10.5), col.muted); c.addSpacer(1); title(l, p => txt(p, timeRoom(l), F.m(11), col.soft, 1, .8)); }
+    c.addSpacer(o.gap || null);
+    bigCount(c, l.start, now, T, col.lec, o.boxed);
+    txt(c, near ? "до начала · " + (l.lec ? "лекция" : "занятие") : "через " + dur(minsLeft(now, l.start)), F.m(CAP), col.muted, 1, .75);
+    if (st.kind === "break") { c.addSpacer(7); bar(c, o.width, frac(st.prev.end, l.start, now), col.lec, col.lecTint); }
+  } else if (st.next) {
+    const l = st.next, last = st.list[st.list.length - 1];
+    const when = dayWord(st.day, now);
+    if (!o.badge) { txt(c, when === "Завтра" ? "Завтра, " + DAYS_FULL[wdOf(st.day)] : when, F.sb(10.5), col.muted); c.addSpacer(1); }
+    title(l, p => txt(p, timeRoom(l), F.m(11), col.soft, 1, .8));
+    c.addSpacer(o.gap || null);
+    txt(c, hm(l.start), F.b(T), col.lec);
+    txt(c, (o.badge ? when.toLowerCase() + " · " : "") + pairsWord(st.list.length) + " · до " + hm(last.end), F.m(CAP), col.muted, 1, .75);
+  } else {
+    c.addSpacer();
+    txt(c, "Пар не найдено", F.b(S), col.fg);
+    c.addSpacer();
+  }
+}
+
+// список пар: полоска цвета типа + название + время/аудитория
+function rows(c, items, now, o = {}) {
+  items.forEach((l, i) => {
+    if (i) c.addSpacer(o.gap || 7);
+    const past = l.end <= now;
+    const r = hstack(c);
+    if (o.times) {
+      const t = vstack(r); t.size = new Size(38, 0);
+      txt(t, hm(l.start), F.b(12), past ? col.muted : col.fg);
+      txt(t, hm(l.end), F.m(10), col.muted);
+      r.addSpacer(4);
+    }
+    const s = r.addStack(); s.size = new Size(3, o.h || 28); s.cornerRadius = 1.5;
+    s.backgroundColor = past ? col.line : l.lec ? col.lec : col.accent;
+    r.addSpacer(8);
+    const v = vstack(r, 1);
+    txt(v, l.subj, F.b(o.size || 12.5), past ? col.muted : col.fg, 1, .75);
+    if (o.times) { const k = hstack(v); txt(k, l.kind, F.m(10.5), past ? col.muted : l.lec ? col.lec : col.accentInk); txt(k, l.room ? " · " + l.room : "", F.m(10.5), col.muted); }
+    else txt(v, timeRoom(l), F.m(10.5), col.muted, 1, .8);
+    r.addSpacer(6);
+    if (o.status) {
+      const st = o.status(l);
+      if (st === "now") pill(r, "идёт", col.accentInk, col.accentTint);
+      else if (st === "next") pill(r, "далее", col.lec, col.lecTint);
+      else if (past) icon(r, "checkmark", 10, col.muted);
+    }
+  });
+}
+
+// ---------- размеры ----------
+function small(w, st, now) {
+  w.setPadding(14, 15, 13, 15);
+  headRow(w, st, now, false);
+  w.addSpacer(8);
+  focus(w, st, now, { width: SIZE.small - 32 });
+}
+
+function medium(w, st, now) {
+  w.setPadding(14, 16, 13, 16);
+  const inner = SIZE.medium - 32, gap = 16, leftW = Math.round((inner - gap) * .52), rightW = inner - gap - leftW;
+  headRow(w, st, now);
+  w.addSpacer(9);
+  const row = w.addStack(); row.layoutHorizontally(); row.topAlignContent();
+  const left = vstack(row); left.size = new Size(leftW, 0);
+  focus(left, st, now, { width: leftW, subj: 15.5, timer: 27, boxed: true });
+  row.addSpacer(gap);
+  const right = vstack(row); right.size = new Size(rightW, 0);
+  const more = st.after;
+  const title = st.kind === "now" ? "Дальше" : "Потом";
+  const th = hstack(right);
+  txt(th, title.toUpperCase(), F.b(9.5), col.muted);
+  th.addSpacer();
+  if (more.length > 3) txt(th, "ещё " + (more.length - 3), F.m(9.5), col.muted);
+  right.addSpacer(7);
+  if (more.length) rows(right, more.slice(0, 3), now, { gap: 7 });
+  else {
+    const free = st.kind === "now" ? st.cur.end : st.next ? st.next.end : null;
+    const r = hstack(right); icon(r, "sparkles", 12, col.lec); r.addSpacer(6);
+    const v = vstack(r, 1);
+    txt(v, isRest(st) ? "Больше пар нет" : "Это последняя", F.b(12.5), col.fg, 1, .8);
+    if (free) txt(v, "свободно с " + hm(free), F.m(10.5), col.muted);
+  }
+  right.addSpacer();
+}
+
+function large(w, st, now) {
+  w.setPadding(16, 16, 14, 16);
+  const inner = SIZE.medium - 32;
+  const day = shownDay(st, now);
+  let list = isRest(st) ? st.list : st.today;
+  // на маленьких экранах (SE) влезает меньше строк: прошедшие пары тогда не показываются
+  const maxRows = SIZE.small < 150 ? 3 : 4;
+  if (list.length > maxRows && !isRest(st)) list = list.filter(l => l.end > now || l === st.prev);
+  if (list.length > maxRows) list = list.slice(-maxRows);
+  const tight = list.length >= 4;
+  // шапка
+  const h = hstack(w);
+  const lg = h.addStack(); lg.layoutHorizontally(); lg.centerAlignContent(); lg.size = new Size(26, 26); lg.cornerRadius = 8; lg.backgroundColor = col.accentTint;
+  lg.addSpacer(); icon(lg, "waveform.path.ecg", 14, col.accentInk); lg.addSpacer();
+  h.addSpacer(9);
+  const d = DAYS_FULL[wdOf(now)];
+  txt(h, d[0].toUpperCase() + d.slice(1) + ", " + now.getDate() + " " + MONTHS_GEN[now.getMonth()], F.b(15), col.fg, 1, .8);
+  h.addSpacer();
+  pill(h, parityOf(now) + " неделя");
+  w.addSpacer(tight ? 9 : 12);
+  // карточка «сейчас»
+  const card = vstack(w); card.size = new Size(inner, 0); card.backgroundColor = col.card; card.cornerRadius = 20;
+  card.setPadding(tight ? 10 : 12, 14, tight ? 12 : 14, 14);
+  headRow(card, st, now, false);
+  card.addSpacer(tight ? 7 : 10);
+  focus(card, st, now, { width: inner - 28, subj: 17, timer: tight ? 26 : 30, cap: 11, badge: true, boxed: true, ends: true, gap: tight ? 6 : 10, lines: tight ? 1 : 2 });
+  w.addSpacer(tight ? 10 : 14);
+  // пары дня
+  const sh = hstack(w);
+  const label = isRest(st) ? (dayWord(day, now) === "Завтра" ? "Завтра, " + DAYS_FULL[wdOf(day)] : dayWord(day, now)) : "Пары сегодня";
+  txt(sh, label.toUpperCase(), F.b(10), col.muted);
+  sh.addSpacer();
+  const all = isRest(st) ? st.list : st.today;
+  if (all.length) txt(sh, hm(all[0].start) + "–" + hm(all[all.length - 1].end), F.m(10), col.muted);
+  w.addSpacer(tight ? 6 : 8);
+  if (list.length) {
+    rows(w, list, isRest(st) ? sod(day) : now, {
+      times: true, h: tight ? 26 : 28, gap: tight ? 3 : 6, size: tight ? 12.5 : 13,
+      status: l => st.kind === "now" && l === st.cur ? "now" : (st.kind === "break" || st.kind === "before") && l === st.next ? "next" : ""
+    });
+  } else txt(w, "Пар нет — можно выспаться", F.m(12), col.muted);
+  w.addSpacer();
+}
+
+// ---------- экран блокировки ----------
+const W1 = Color.white();
+function lockRect(w, st, now) {
+  const label = (s) => { const t = txt(w, s, F.sb(11), W1, 1, .7); t.textOpacity = .72; };
+  if (st.kind === "now") {
+    const l = st.cur;
+    label(pairName(l.pair) + " · до " + hm(l.end) + (l.room ? " · " + l.room : ""));
+    txt(w, l.subj, F.b(14), W1, 1, .7);
+    timer(w, l.end, now, 19, W1, false);
+    w.addSpacer(2);
+    bar(w, 136, frac(l.start, l.end, now), W1, new Color("#ffffff", .25), 4);
+  } else if (st.kind === "break" || st.kind === "before") {
+    const l = st.next;
+    const gap = st.prev ? minsBetween(st.prev.end, l.start) : 0;
+    label((st.kind === "before" ? "Первая пара" : gap > 40 ? "Окно" : "Перерыв") + " · в " + hm(l.start));
+    txt(w, l.subj, F.b(14), W1, 1, .7);
+    if (l.start - now <= 3 * 3600e3) timer(w, l.start, now, 19, W1, false);
+    else txt(w, timeRoom(l), F.m(13), W1, 1, .7);
+  } else if (st.next) {
+    const l = st.next;
+    label(dayWord(st.day, now) + " · в " + hm(l.start));
+    txt(w, l.subj, F.b(14), W1, 1, .7);
+    txt(w, pairsWord(st.list.length) + " · до " + hm(st.list[st.list.length - 1].end), F.m(12), W1, 1, .7);
+  } else txt(w, "Пар нет", F.b(14), W1);
+}
+function ring(pct) {
+  const s = 120, r = 52, cx = 60, cy = 60, lw = 8;
+  const c = new DrawContext(); c.size = new Size(s, s); c.opaque = false; c.respectScreenScale = true;
+  const pt = t => { const a = -Math.PI / 2 + 2 * Math.PI * t; return new Point(cx + r * Math.cos(a), cy + r * Math.sin(a)); };
+  const arc = (a, b) => { const p = new Path(), n = Math.max(2, Math.ceil((b - a) * 160)); for (let i = 0; i <= n; i++) { const q = pt(a + (b - a) * i / n); i ? p.addLine(q) : p.move(q); } return p; };
+  c.setLineWidth(lw);
+  c.setStrokeColor(new Color("#ffffff", .22)); c.addPath(arc(0, 1)); c.strokePath();
+  if (pct > 0) {
+    c.setStrokeColor(W1); c.addPath(arc(0, pct)); c.strokePath();
+    c.setFillColor(W1);
+    [pt(0), pt(pct)].forEach(q => c.fillEllipse(new Rect(q.x - lw / 2, q.y - lw / 2, lw, lw)));
+  }
+  return c.getImage();
+}
+function lockCircle(w, st, now) {
+  let pct = 0, top = "", target = null, plain = "";
+  if (st.kind === "now") { pct = frac(st.cur.start, st.cur.end, now); top = "осталось"; target = st.cur.end; }
+  else if (st.kind === "break") { pct = frac(st.prev.end, st.next.start, now); top = "до пары"; target = st.next.start; }
+  else if (st.kind === "before") { top = "первая"; if (st.next.start - now <= 3 * 3600e3) target = st.next.start; else plain = hm(st.next.start); }
+  else if (st.next) { top = dayWord(st.day, now) === "Завтра" ? "завтра" : ["пн", "вт", "ср", "чт", "пт", "сб", "вс"][wdOf(st.day)]; plain = hm(st.next.start); }
+  else { top = "пар"; plain = "нет"; }
+  w.backgroundImage = ring(pct);
+  w.addSpacer();
+  const a = txt(w, top, F.sb(9), W1); a.centerAlignText(); a.textOpacity = .75;
+  if (target) { const d = w.addDate(target); d.applyTimerStyle(); d.font = F.b(13); d.textColor = W1; d.lineLimit = 1; d.minimumScaleFactor = .6; d.centerAlignText(); }
+  else { const t = txt(w, plain, F.b(14), W1, 1, .7); t.centerAlignText(); }
+  w.addSpacer();
+}
+function lockInline(w, st, now) {
+  let s = "Пар нет";
+  if (st.kind === "now") s = `${st.cur.subj} · ещё ${dur(minsLeft(now, st.cur.end))}`;
+  else if (st.kind === "break" || st.kind === "before") s = `${hm(st.next.start)} · ${st.next.subj}`;
+  else if (st.next) s = `${dayWord(st.day, now)} ${hm(st.next.start)} · ${st.next.subj}`;
+  w.addText(s);
+}
+
+// ---------- сборка ----------
+function refreshDate(st, now) {
+  let t;
+  if (st.kind === "now") t = Math.min(+st.cur.end, +now + 5 * MIN);
+  else if (st.kind === "break" || st.kind === "before") t = Math.min(+st.next.start, +now + (st.next.start - now > 3 * 3600e3 ? 30 : 10) * MIN);
+  else t = +addDays(sod(now), 1) + 2 * MIN;
+  return new Date(Math.max(t, +now + MIN));
+}
+function build(family, now) {
+  const st = getState(now);
+  const w = new ListWidget();
+  w.refreshAfterDate = refreshDate(st, now);
+  if (SITE_URL) w.url = SITE_URL;
+  if (family === "accessoryRectangular") lockRect(w, st, now);
+  else if (family === "accessoryCircular") lockCircle(w, st, now);
+  else if (family === "accessoryInline") lockInline(w, st, now);
+  else {
+    w.backgroundColor = col.bg;
+    if (family === "large" || family === "extraLarge") large(w, st, now);
+    else if (family === "medium") medium(w, st, now);
+    else small(w, st, now);
+  }
+  return w;
+}
+
+const NOW = new Date();
+if (config.runsInWidget) {
+  Script.setWidget(build(config.widgetFamily || "small", NOW));
+} else {
+  // запуск в самом приложении — предпросмотр
+  const a = new Alert();
+  a.title = "Расписание";
+  a.message = "Какой размер показать?";
+  const fams = [["Маленький", "small", "presentSmall"], ["Средний", "medium", "presentMedium"], ["Большой", "large", "presentLarge"],
+    ["Экран блокировки", "accessoryRectangular", "presentAccessoryRectangular"], ["Кружок на экране блокировки", "accessoryCircular", "presentAccessoryCircular"]];
+  fams.forEach(f => a.addAction(f[0]));
+  a.addCancelAction("Отмена");
+  const i = await a.presentSheet();
+  if (i >= 0) await build(fams[i][1], NOW)[fams[i][2]]();
+}
+Script.complete();
+</script>
+<script>
+const base = new URL("./", location.href).href;
+const raw = document.getElementById("widgetCode").textContent.replace(/^\n/, "");
+const code = /^https?:/.test(base) ? raw.replace('const SITE_URL = "";', 'const SITE_URL = "' + base + '";') : raw;
+const box = document.getElementById("codeBox");
+box.value = code;
+box.addEventListener("focus", () => box.select());
+
+const toast = document.getElementById("toast");
+let tt = 0;
+function done() {
+  const b = document.getElementById("copy");
+  b.classList.add("done"); b.querySelector("span").textContent = "Скопировано";
+  toast.classList.add("show"); clearTimeout(tt);
+  tt = setTimeout(() => { toast.classList.remove("show"); b.classList.remove("done"); b.querySelector("span").textContent = "Скопировать код"; }, 2600);
+}
+function fallback() {
+  const t = document.createElement("textarea");
+  t.value = code; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t); t.select(); t.setSelectionRange(0, code.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  t.remove();
+  return ok;
+}
+document.getElementById("copy").onclick = () => {
+  const after = ok => { if (ok) done(); else { document.querySelector("details").open = true; box.focus(); } };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => after(true), () => after(fallback()));
+  else after(fallback());
+};
+
+// живой пример на картинке: тикает, как настоящий виджет
+let left = 34 * 60 + 12;
+setInterval(() => {
+  left = left > 0 ? left - 1 : 70 * 60;
+  document.getElementById("dT").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  document.getElementById("dB").style.width = Math.round((1 - left / 4200) * 100) + "%";
+}, 1000);
+</script>
+</body>
+</html>
